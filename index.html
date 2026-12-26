@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word hunt</title>
+<meta name="claude:search" content="A word search puzzle for young children. A grid of letter boxes sits on top and a list of simple words with pictures sits below; the child finds each word hidden in the grid by sliding a finger across the letters or tapping the first and last letter. Found words light up and get ticked off, like a kids' word find or letter hunt game.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Word hunt">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#3ab0ff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Andika:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#1f2a5c);--sky:light-dark(#3ab0ff,#2c3f8f);--card:#fff;--ink:#1d2340;--red:#ff5a4e;--green:#2fbf71}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.4 Fredoka,system-ui,sans-serif;overflow-x:clip;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+header{background:var(--sky);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(28px,6vw,44px);line-height:1.05;font-weight:700;flex:1;text-shadow:0 3px 0 rgba(0,0,0,.18)}
+.levels{display:flex;gap:8px;flex-wrap:wrap}
+.lv{appearance:none;border:3px solid #fff;background:transparent;color:#fff;font:700 17px Fredoka,sans-serif;padding:8px 16px;border-radius:99px;cursor:pointer;min-height:44px}
+.lv[aria-pressed=true]{background:#fff;color:var(--ink)}
+.lv:focus-visible,.btn:focus-visible,.say:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+main{max-width:720px;margin:0 auto;padding:16px 12px 32px;display:flex;flex-direction:column;gap:16px}
+.help{margin:0;text-align:center;font-size:19px;font-weight:500;color:light-dark(#1d2340,#fff)}
+.board{background:var(--sky);padding:clamp(8px,2vw,14px);border-radius:24px;box-shadow:0 8px 0 rgba(0,0,0,.18);touch-action:none}
+.grid{display:grid;gap:clamp(4px,1.2vw,8px)}
+.cell{aspect-ratio:1;display:grid;place-items:center;background:var(--card);border-radius:12px;font:700 clamp(24px,7vw,48px)/1 Andika,Fredoka,sans-serif;color:var(--ink);text-transform:lowercase;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.15);transition:transform .1s,background .1s}
+.cell.sel{background:#ffe37a;transform:scale(.93)}
+.cell.f0{background:#ff8a80}.cell.f1{background:#8fe3b0}.cell.f2{background:#c7a6ff}.cell.f3{background:#ffb35c}.cell.f4{background:#7fd0ff}.cell.f5{background:#ff9fd2}
+.cell.hint{animation:blink 1s 3}
+.words{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.word{background:var(--card);border-radius:18px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 5px 0 rgba(0,0,0,.15);border:0;font:inherit;color:var(--ink);cursor:pointer;min-height:64px;text-align:start}
+.word .pic{font-size:36px;line-height:1}
+.word b{font:700 clamp(26px,6vw,34px)/1 Andika,Fredoka,sans-serif;flex:1}
+.word .tick{flex:none;width:34px;height:34px;border:4px solid var(--ink);border-radius:9px;display:grid;place-items:center}
+.word .tick svg{width:80%;opacity:0}
+.word.done{background:#c9f7dc}.word.done b{text-decoration:line-through 4px var(--green)}
+.word.done .tick{background:var(--green);border-color:var(--green)}.word.done .tick svg{opacity:1}
+.cheer{min-height:38px;text-align:center;font-size:26px;font-weight:700;margin:0;color:light-dark(#1d2340,#fff)}
+.btn{appearance:none;border:0;background:var(--red);color:#fff;font:700 22px Fredoka,sans-serif;padding:14px 28px;border-radius:99px;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.2);min-height:56px}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn.alt{background:#fff;color:var(--ink)}
+.party{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.party i{position:absolute;top:-20px;width:14px;height:20px;border-radius:4px;animation:fall 1.8s ease-in forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+@keyframes blink{50%{background:#fff27a;transform:scale(1.08)}}
+.side{display:flex;flex-direction:column;gap:16px}
+@media(min-width:700px){
+  main{max-width:1200px;padding:20px 24px 32px}
+  .help{font-size:24px}
+  .cell{font-size:clamp(32px,5.5vw,64px);border-radius:16px}
+  .words{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+  .word{min-height:80px;padding:12px 14px}.word .pic{font-size:44px}.word b{font-size:36px}.word .tick{width:40px;height:40px}
+  .board{width:100%;max-width:max(420px,calc(100vh - 400px));margin-inline:auto}
+  .cheer{font-size:32px}.btn{font-size:26px;padding:16px 34px;min-height:64px}
+}
+@media(min-width:900px) and (orientation:landscape){
+  main{display:grid;grid-template-columns:minmax(0,min(calc(100vh - 150px),62%)) minmax(0,1fr);align-items:start;column-gap:28px}
+  .help{grid-column:1/-1}
+  .board{max-width:none}
+  .words{grid-template-columns:minmax(0,1fr)}
+  .word{min-height:72px}
+  .side .row{justify-content:flex-start}
+}
+@media (prefers-reduced-motion:reduce){.cell{transition:none}.cell.hint{animation:none;outline:4px solid var(--red)}.party{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Word hunt</h1>
+  <div class="levels" role="group" aria-label="Level">
+    <button class="lv" data-l="0" aria-pressed="true">Easy</button>
+    <button class="lv" data-l="1" aria-pressed="false">Medium</button>
+    <button class="lv" data-l="2" aria-pressed="false">Hard</button>
+  </div>
+</header>
+<main>
+  <p class="help">Find the words below in the letter boxes. Slide your finger over the letters!</p>
+  <div class="board" id="board"><div class="grid" id="grid"></div></div>
+  <div class="side">
+    <p class="cheer" id="cheer" aria-live="polite"></p>
+    <div class="words" id="words"></div>
+    <div class="row">
+      <button class="btn alt" id="hint">Help me</button>
+      <button class="btn" id="new">New puzzle</button>
+    </div>
+  </div>
+</main>
+<div class="party" id="party"></div>
+<script>
+{
+const W3=[["cat","🐱"],["dog","🐶"],["sun","☀️"],["hat","🎩"],["bus","🚌"],["pig","🐷"],["bed","🛏️"],["cup","🥤"],["fox","🦊"],["egg","🥚"],["ant","🐜"],["car","🚗"],["hen","🐔"],["bee","🐝"],["cow","🐮"],["owl","🦉"],["bat","🦇"],["pen","🖊️"],["map","🗺️"],["box","📦"],["bag","👜"],["web","🕸️"],["bug","🐛"],["rat","🐀"],["ram","🐏"],["van","🚐"],["jet","✈️"],["key","🔑"],["toy","🧸"],["log","🪵"],["pan","🍳"],["pot","🍲"],["ice","🧊"],["ear","👂"],["eye","👁️"],["leg","🦵"],["arm","💪"],["pie","🥧"],["bow","🎀"],["nut","🥜"],["tie","👔"],["gem","💎"],["ape","🦍"]];
+const W4=[["fish","🐟"],["frog","🐸"],["star","⭐"],["duck","🦆"],["cake","🎂"],["moon","🌙"],["tree","🌳"],["ball","⚽"],["ship","🚢"],["milk","🥛"],["bear","🐻"],["kite","🪁"],["rain","🌧️"],["book","📖"],["lion","🦁"],["corn","🌽"],["bell","🔔"],["boat","⛵"],["bird","🐦"],["crab","🦀"],["deer","🦌"],["door","🚪"],["drum","🥁"],["goat","🐐"],["hand","✋"],["king","🤴"],["leaf","🍃"],["lock","🔒"],["mask","🎭"],["pear","🍐"],["rose","🌹"],["seal","🦭"],["shoe","👟"],["snow","❄️"],["sock","🧦"],["swan","🦢"],["taco","🌮"],["tent","⛺"],["wolf","🐺"],["bike","🚲"],["bone","🦴"],["coat","🧥"],["gift","🎁"],["ring","💍"],["home","🏠"]];
+const W5=[["apple","🍎"],["bread","🍞"],["chair","🪑"],["clock","⏰"],["cloud","☁️"],["crown","👑"],["horse","🐴"],["juice","🧃"],["mouse","🐭"],["pizza","🍕"],["plant","🪴"],["robot","🤖"],["sheep","🐑"],["snail","🐌"],["snake","🐍"],["spoon","🥄"],["tiger","🐯"],["train","🚆"],["truck","🚚"],["whale","🐳"],["zebra","🦓"],["heart","❤️"],["grape","🍇"],["lemon","🍋"],["panda","🐼"],["camel","🐫"]];
+const BANK=[W3,W4,W4.concat(W5)];
+const LV=[{n:5,k:3},{n:6,k:4},{n:7,k:6}];
+const CHEERS=["Great job!","You found it!","Super reader!","Hooray!","Well done!"];
+const ABC="abcdefghijklmnoprstuwy";
+const $=i=>document.getElementById(i);
+let s,ac,start=null,cur=[];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function beep(ok){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.connect(g);g.connect(ac.destination);o.type="triangle";(ok?[523,659,784]:[330]).forEach((f,i)=>o.frequency.setValueAtTime(f,t+i*.12));g.gain.setValueAtTime(ok?.2:.08,t);g.gain.exponentialRampToValueAtTime(.001,t+(ok?.5:.12));o.start(t);o.stop(t+.55)}catch(e){}}
+function say(w){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(w);u.rate=.8;u.pitch=1.2;speechSynthesis.speak(u)}catch(e){}}
+
+function make(level){
+  const {n,k}=LV[level];
+  for(let tries=0;tries<200;tries++){
+    const pick=shuffle(BANK[level]).slice(0,k),g=Array(n*n).fill(""),place=[];
+    let ok=true;
+    for(const [w] of pick){
+      let done=false;
+      for(let a=0;a<100&&!done;a++){
+        const dir=Math.random()<.5?[0,1]:[1,0];
+        const r=Math.random()*(n-(dir[0]?w.length-1:0))|0,c=Math.random()*(n-(dir[1]?w.length-1:0))|0;
+        const cells=[...w].map((_,i)=>(r+dir[0]*i)*n+c+dir[1]*i);
+        if(cells.every((x,i)=>!g[x]||g[x]===w[i])){cells.forEach((x,i)=>g[x]=w[i]);place.push(cells);done=true}
+      }
+      if(!done){ok=false;break}
+    }
+    if(ok){for(let i=0;i<g.length;i++)if(!g[i])g[i]=ABC[Math.random()*ABC.length|0];return{level,n,grid:g,words:pick,place,found:[]}}
+  }
+}
+function draw(){
+  $("grid").style.gridTemplateColumns=`repeat(${s.n},minmax(0,1fr))`;
+  const col={};s.found.forEach((wi,j)=>s.place[wi].forEach(x=>col[x]="f"+(j%6)));
+  $("grid").innerHTML=s.grid.map((L,i)=>`<div class="cell ${col[i]||""}" data-i="${i}">${L}</div>`).join("");
+  $("words").innerHTML=s.words.map(([w,p],i)=>`<button class="word ${s.found.includes(i)?"done":""}" data-w="${w}" aria-label="${w}${s.found.includes(i)?", found":""}"><span class="pic" aria-hidden="true">${p}</span><b>${w}</b><span class="tick"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>`).join("");
+  document.querySelectorAll(".lv").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.l===s.level));
+}
+function line(a,b){
+  const n=s.n,ar=a/n|0,ac2=a%n,br=b/n|0,bc=b%n;
+  if(ar!==br&&ac2!==bc)return null;
+  const step=ar===br?Math.sign(bc-ac2):Math.sign(br-ar)*n,len=Math.max(Math.abs(br-ar),Math.abs(bc-ac2))+1;
+  return Array.from({length:len},(_,i)=>a+step*i);
+}
+function mark(cells){document.querySelectorAll(".cell.sel").forEach(c=>c.classList.remove("sel"));cells.forEach(i=>$("grid").children[i].classList.add("sel"))}
+function check(cells){
+  const key=cells.join(","),rev=cells.slice().reverse().join(",");
+  const wi=s.place.findIndex((p,i)=>!s.found.includes(i)&&(p.join(",")===key||p.join(",")===rev));
+  mark([]);
+  if(wi<0){if(cells.length>1){$("cheer").textContent="Not that one — try again!";beep(false)}return false}
+  s.found.push(wi);beep(true);say(s.words[wi][0]);draw();
+  if(s.found.length===s.words.length){$("cheer").textContent="You found them all! Amazing!";party(60)}
+  else{$("cheer").textContent=CHEERS[Math.random()*CHEERS.length|0];party(25)}
+  return true;
+}
+function party(n){const box=$("party"),cols=["#ff5a4e","#3ab0ff","#2fbf71","#ffd23f","#b06cff"];box.innerHTML=Array.from({length:n},(_,i)=>`<i style="left:${Math.random()*100}%;background:${cols[i%5]};animation-delay:${Math.random()*.5}s"></i>`).join("");setTimeout(()=>box.innerHTML="",2500)}
+const cellAt=(x,y)=>{const el=document.elementFromPoint(x,y)?.closest?.(".cell");return el?+el.dataset.i:null};
+
+// Slide a finger across letters, or tap the first letter then the last letter.
+let down=null,moved=false;
+$("board").addEventListener("pointerdown",e=>{
+  const i=cellAt(e.clientX,e.clientY);if(i==null)return;
+  e.preventDefault();$("board").setPointerCapture?.(e.pointerId);
+  down=i;moved=false;
+  if(start!=null&&start!==i){const l=line(start,i);if(l){cur=l;mark(l);return}}
+  cur=[i];mark(cur);
+});
+$("board").addEventListener("pointermove",e=>{
+  if(down==null)return;
+  const i=cellAt(e.clientX,e.clientY);if(i==null)return;
+  const from=start!=null&&cur[0]===start?start:down;
+  const l=line(from,i);if(l&&l.join()!==cur.join()){cur=l;mark(l);if(i!==down)moved=true}
+});
+function up(){
+  if(down==null)return;
+  const tapped=!moved;down=null;
+  if(cur.length>1){check(cur);start=null;cur=[];return}
+  if(tapped){
+    if(start===cur[0]){start=null;mark([])}            // tap same letter again to cancel
+    else{start=cur[0];mark(cur);$("cheer").textContent="Now tap the last letter!"}
+  }
+}
+$("board").addEventListener("pointerup",up);
+$("board").addEventListener("pointercancel",()=>{down=null;start=null;cur=[];mark([])});
+
+$("words").addEventListener("click",e=>{const b=e.target.closest(".word");if(b)say(b.dataset.w)});
+$("hint").addEventListener("click",()=>{
+  const wi=s.words.findIndex((_,i)=>!s.found.includes(i));if(wi<0)return;
+  const c=$("grid").children[s.place[wi][0]];c.classList.remove("hint");void c.offsetWidth;c.classList.add("hint");
+  $("cheer").textContent=`"${s.words[wi][0]}" starts here!`;say(s.words[wi][0]);
+});
+$("new").addEventListener("click",()=>{s=make(s.level);start=null;$("cheer").textContent="";draw()});
+document.querySelectorAll(".lv").forEach(b=>b.addEventListener("click",()=>{s=make(+b.dataset.l);start=null;$("cheer").textContent="";draw()}));
+
+function boot(d){
+  s=d&&d.grid&&d.place&&d.words&&LV[d.level]?d:make(0);
+  draw();
+  window.claude?.hot?.snapshot?.(()=>s);
+}
+const h=window.claude?.hot;
+h?.ready?h.ready(boot):boot(h?.data);
+// Save the game on the device so it works offline (only on a secure web address).
+try{if("serviceWorker" in navigator&&isSecureContext)navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
