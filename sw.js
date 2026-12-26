@@ -1,6 +1,6 @@
 // Keeps Word hunt working offline once it has been opened.
 // Change VERSION whenever the game's files change, so devices pick up the new copy.
-const VERSION = "word-hunt-v2";
+const VERSION = "word-hunt-v3";
 const FILES = ["./", "index.html", "manifest.json", "apple-touch-icon.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
